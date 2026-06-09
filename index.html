@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <title>Neon Survivors</title>
+    <style>
+      :root {
+        --bg: #070714;
+        --cyan: #00f5d4;
+        --pink: #ff3df8;
+        --red: #ff3860;
+        --yellow: #ffd93d;
+        --blue: #5b7bff;
+        --purple: #a855f7;
+        --hud-bg: rgba(10, 10, 30, 0.72);
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: "Courier New", Consolas, monospace;
+        color: #e8e8ff;
+      }
+      #gameWrap {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          ellipse at center,
+          #0d0b26 0%,
+          #050510 70%,
+          #000 100%
+        );
+      }
+      canvas#game {
+        display: block;
+        background: #07071a;
+        box-shadow:
+          0 0 60px rgba(0, 245, 212, 0.15),
+          inset 0 0 60px rgba(168, 85, 247, 0.08);
+        image-rendering: pixelated;
+      }
+
+      /* ===== HUD ===== */
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        font-family: "Courier New", monospace;
+        text-shadow: 0 0 8px currentColor;
+      }
+      .hud-panel {
+        position: absolute;
+        background: var(--hud-bg);
+        border: 2px solid rgba(0, 245, 212, 0.35);
+        border-radius: 6px;
+        padding: 8px 14px;
+        backdrop-filter: blur(4px);
+        box-shadow: 0 0 20px rgba(0, 245, 212, 0.15);
+      }
+      #hudTime {
+        top: 16px;
+        left: 16px;
+        font-size: 22px;
+        color: #fff;
+        letter-spacing: 2px;
+      }
+      #hudTime .label {
+        color: var(--cyan);
+        font-size: 12px;
+        letter-spacing: 3px;
+        display: block;
+        margin-bottom: 2px;
+      }
+      #hudKills {
+        top: 16px;
+        right: 16px;
+        font-size: 22px;
+        color: var(--yellow);
+        text-align: right;
+      }
+      #hudKills .label {
+        color: var(--yellow);
+        opacity: 0.8;
+        font-size: 12px;
+        letter-spacing: 3px;
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      #hudHp {
+        bottom: 16px;
+        left: 16px;
+        width: 240px;
+      }
+      #hudHp .label {
+        color: var(--red);
+        font-size: 11px;
+        letter-spacing: 3px;
+        margin-bottom: 4px;
+      }
+      .bar-wrap {
+        width: 100%;
+        height: 14px;
+        background: rgba(255, 56, 96, 0.12);
+        border: 1px solid rgba(255, 56, 96, 0.6);
+        border-radius: 3px;
+        overflow: hidden;
+        position: relative;
+      }
+      .bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--red), #ff6b8a);
+        box-shadow: 0 0 12px var(--red);
+        transition: width 0.2s ease;
+      }
+      .bar-text {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: #fff;
+        text-shadow: 0 0 4px #000;
+      }
+
+      #hudLevel {
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 360px;
+        text-align: center;
+      }
+      #hudLevel .lvl-num {
+        font-size: 20px;
+        color: var(--cyan);
+        letter-spacing: 2px;
+        margin-bottom: 4px;
+      }
+      #hudLevel .lvl-num .lv {
+        color: var(--yellow);
+      }
+      #expBar .bar-fill {
+        background: linear-gradient(90deg, var(--cyan), var(--pink));
+        box-shadow: 0 0 12px var(--cyan);
+      }
+
+      #weaponList {
+        position: absolute;
+        top: 70px;
+        right: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-items: flex-end;
+      }
+      .wpn-chip {
+        background: var(--hud-bg);
+        border: 1px solid rgba(168, 85, 247, 0.6);
+        border-radius: 4px;
+        padding: 3px 10px;
+        font-size: 12px;
+        color: var(--purple);
+        text-shadow: 0 0 6px var(--purple);
+      }
+
+      /* ===== Overlay Screens ===== */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        pointer-events: auto;
+      }
+      .overlay.active {
+        display: flex;
+      }
+
+      #menuScreen {
+        background: radial-gradient(
+          ellipse at center,
+          rgba(13, 11, 38, 0.9) 0%,
+          rgba(0, 0, 0, 0.95) 80%
+        );
+        flex-direction: column;
+      }
+      .title {
+        font-size: 72px;
+        font-weight: bold;
+        letter-spacing: 8px;
+        background: linear-gradient(
+          90deg,
+          var(--cyan),
+          var(--pink),
+          var(--yellow)
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        text-shadow: 0 0 40px rgba(0, 245, 212, 0.5);
+        filter: drop-shadow(0 0 20px rgba(255, 61, 248, 0.5));
+        margin-bottom: 12px;
+        animation: titlePulse 3s ease-in-out infinite;
+      }
+      @keyframes titlePulse {
+        0%,
+        100% {
+          filter: drop-shadow(0 0 20px rgba(0, 245, 212, 0.5));
+        }
+        50% {
+          filter: drop-shadow(0 0 35px rgba(255, 61, 248, 0.7));
+        }
+      }
+      .subtitle {
+        font-size: 18px;
+        color: var(--cyan);
+        letter-spacing: 6px;
+        margin-bottom: 48px;
+        opacity: 0.75;
+      }
+      .btn {
+        font-family: "Courier New", monospace;
+        font-size: 22px;
+        letter-spacing: 4px;
+        padding: 16px 56px;
+        background: transparent;
+        color: var(--cyan);
+        border: 3px solid var(--cyan);
+        border-radius: 6px;
+        cursor: pointer;
+        text-shadow: 0 0 8px var(--cyan);
+        box-shadow:
+          0 0 20px rgba(0, 245, 212, 0.3),
+          inset 0 0 20px rgba(0, 245, 212, 0.08);
+        transition: all 0.2s ease;
+      }
+      .btn:hover {
+        transform: scale(1.05);
+        background: rgba(0, 245, 212, 0.1);
+        box-shadow:
+          0 0 40px rgba(0, 245, 212, 0.6),
+          inset 0 0 30px rgba(0, 245, 212, 0.15);
+      }
+      .btn.pink {
+        color: var(--pink);
+        border-color: var(--pink);
+        text-shadow: 0 0 8px var(--pink);
+        box-shadow:
+          0 0 20px rgba(255, 61, 248, 0.3),
+          inset 0 0 20px rgba(255, 61, 248, 0.08);
+      }
+      .btn.pink:hover {
+        background: rgba(255, 61, 248, 0.1);
+        box-shadow:
+          0 0 40px rgba(255, 61, 248, 0.6),
+          inset 0 0 30px rgba(255, 61, 248, 0.15);
+      }
+
+      .hint {
+        margin-top: 40px;
+        font-size: 13px;
+        color: rgba(0, 245, 212, 0.6);
+        letter-spacing: 2px;
+        text-align: center;
+        line-height: 1.8;
+      }
+      .hint kbd {
+        display: inline-block;
+        padding: 2px 8px;
+        background: rgba(0, 245, 212, 0.1);
+        border: 1px solid rgba(0, 245, 212, 0.4);
+        border-radius: 3px;
+        margin: 0 2px;
+        color: var(--cyan);
+      }
+
+      /* ===== Level Up ===== */
+      #levelUpScreen {
+        background: rgba(0, 0, 0, 0.75);
+        flex-direction: column;
+      }
+      .levelup-title {
+        font-size: 40px;
+        color: var(--yellow);
+        text-shadow: 0 0 20px var(--yellow);
+        letter-spacing: 6px;
+        margin-bottom: 40px;
+        animation: bounce 0.6s ease-out;
+      }
+      @keyframes bounce {
+        0% {
+          transform: scale(0.3);
+          opacity: 0;
+        }
+        60% {
+          transform: scale(1.15);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .cards {
+        display: flex;
+        gap: 28px;
+      }
+      .card {
+        width: 220px;
+        background: linear-gradient(
+          145deg,
+          rgba(20, 16, 50, 0.95),
+          rgba(10, 8, 30, 0.95)
+        );
+        border: 2px solid rgba(0, 245, 212, 0.5);
+        border-radius: 10px;
+        padding: 28px 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-shadow: 0 0 25px rgba(0, 245, 212, 0.2);
+        animation: cardIn 0.5s ease-out backwards;
+      }
+      .card:nth-child(1) {
+        animation-delay: 0.1s;
+      }
+      .card:nth-child(2) {
+        animation-delay: 0.25s;
+        border-color: rgba(255, 61, 248, 0.5);
+        box-shadow: 0 0 25px rgba(255, 61, 248, 0.2);
+      }
+      .card:nth-child(3) {
+        animation-delay: 0.4s;
+        border-color: rgba(255, 217, 61, 0.5);
+        box-shadow: 0 0 25px rgba(255, 217, 61, 0.2);
+      }
+      @keyframes cardIn {
+        from {
+          transform: translateY(40px) scale(0.8);
+          opacity: 0;
+        }
+        to {
+          transform: translateY(0) scale(1);
+          opacity: 1;
+        }
+      }
+      .card:hover {
+        transform: translateY(-10px) scale(1.08);
+      }
+      .card:nth-child(1):hover {
+        box-shadow: 0 15px 50px rgba(0, 245, 212, 0.5);
+        border-color: var(--cyan);
+      }
+      .card:nth-child(2):hover {
+        box-shadow: 0 15px 50px rgba(255, 61, 248, 0.5);
+        border-color: var(--pink);
+      }
+      .card:nth-child(3):hover {
+        box-shadow: 0 15px 50px rgba(255, 217, 61, 0.5);
+        border-color: var(--yellow);
+      }
+      .card-icon {
+        font-size: 52px;
+        margin-bottom: 14px;
+        line-height: 1;
+      }
+      .card-name {
+        font-size: 18px;
+        color: #fff;
+        letter-spacing: 2px;
+        margin-bottom: 10px;
+        text-shadow: 0 0 8px currentColor;
+      }
+      .card:nth-child(1) .card-name {
+        color: var(--cyan);
+      }
+      .card:nth-child(2) .card-name {
+        color: var(--pink);
+      }
+      .card:nth-child(3) .card-name {
+        color: var(--yellow);
+      }
+      .card-desc {
+        font-size: 13px;
+        color: #bbb;
+        line-height: 1.6;
+        letter-spacing: 0.5px;
+      }
+
+      /* ===== Game Over ===== */
+      #gameOverScreen {
+        background: radial-gradient(
+          ellipse at center,
+          rgba(40, 5, 15, 0.85) 0%,
+          rgba(0, 0, 0, 0.95) 80%
+        );
+        flex-direction: column;
+      }
+      .go-title {
+        font-size: 56px;
+        color: var(--red);
+        text-shadow: 0 0 30px var(--red);
+        letter-spacing: 8px;
+        margin-bottom: 40px;
+      }
+      .stats {
+        background: rgba(10, 5, 20, 0.85);
+        border: 2px solid rgba(255, 56, 96, 0.5);
+        border-radius: 8px;
+        padding: 30px 50px;
+        margin-bottom: 40px;
+        min-width: 340px;
+        box-shadow: 0 0 40px rgba(255, 56, 96, 0.25);
+      }
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        font-size: 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .stat-row:last-child {
+        border-bottom: none;
+      }
+      .stat-label {
+        color: #aaa;
+        letter-spacing: 3px;
+      }
+      .stat-val {
+        color: var(--yellow);
+        font-size: 22px;
+        text-shadow: 0 0 10px var(--yellow);
+      }
+      .stat-val.cyan {
+        color: var(--cyan);
+        text-shadow: 0 0 10px var(--cyan);
+      }
+      .stat-val.pink {
+        color: var(--pink);
+        text-shadow: 0 0 10px var(--pink);
+      }
+
+      /* Hurt vignette */
+      #hurtVignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 180px 60px rgba(255, 40, 60, 0);
+        transition: box-shadow 0.2s ease;
+        z-index: 5;
+      }
+      #hurtVignette.hit {
+        box-shadow: inset 0 0 200px 100px rgba(255, 40, 60, 0.55);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="gameWrap">
+      <canvas id="game"></canvas>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div id="hudTime" class="hud-panel">
+        <span class="label">TIME</span>
+        <span id="timeVal">00:00</span>
+      </div>
+      <div id="hudKills" class="hud-panel">
+        <span class="label">KILLS</span>
+        <span id="killsVal">0</span>
+      </div>
+      <div id="hudHp" class="hud-panel">
+        <div class="label">HP</div>
+        <div class="bar-wrap">
+          <div class="bar-fill" id="hpFill" style="width: 100%"></div>
+          <div class="bar-text" id="hpText">100 / 100</div>
+        </div>
+      </div>
+      <div id="hudLevel" class="hud-panel">
+        <div class="lvl-num">LV <span class="lv" id="lvlVal">1</span></div>
+        <div class="bar-wrap" id="expBar">
+          <div class="bar-fill" id="expFill" style="width: 0%"></div>
+          <div class="bar-text" id="expText">0 / 10</div>
+        </div>
+      </div>
+      <div id="weaponList"></div>
+    </div>
+
+    <!-- Hurt Vignette -->
+    <div id="hurtVignette"></div>
+
+    <!-- MENU -->
+    <div class="overlay active" id="menuScreen">
+      <div class="title">NEON SURVIVORS</div>
+      <div class="subtitle">// 霓虹幸存者 //</div>
+      <button class="btn" id="startBtn">开 始 游 戏</button>
+      <div class="hint">
+        使用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或 <kbd>↑</kbd
+        ><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动<br />
+        武器会自动开火 · 击杀敌人获得经验 · 升级选择强化 · 尽可能活下去！
+      </div>
+    </div>
+
+    <!-- LEVEL UP -->
+    <div class="overlay" id="levelUpScreen">
+      <div class="levelup-title">★ 升级！选择强化 ★</div>
+      <div class="cards" id="cardsContainer"></div>
+    </div>
+
+    <!-- GAME OVER -->
+    <div class="overlay" id="gameOverScreen">
+      <div class="go-title">GAME OVER</div>
+      <div class="stats">
+        <div class="stat-row">
+          <span class="stat-label">生存时长</span
+          ><span class="stat-val cyan" id="finalTime">00:00</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">击杀数</span
+          ><span class="stat-val" id="finalKills">0</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">达到等级</span
+          ><span class="stat-val pink" id="finalLevel">1</span>
+        </div>
+      </div>
+      <button class="btn pink" id="restartBtn">重 新 开 始</button>
+    </div>
+
+    <script src="dist/game.js"></script>
+  </body>
+</html>

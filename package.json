@@ -1,0 +1,15 @@
+{
+  "name": "survivors-clone",
+  "version": "1.0.0",
+  "description": "Survivors-like 2D survival game built with native HTML5 Canvas + TypeScript",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/game.ts --bundle --outfile=dist/game.js --target=es2020 --format=iife",
+    "dev": "esbuild src/game.ts --bundle --outfile=dist/game.js --target=es2020 --format=iife --servedir=.",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.0",
+    "typescript": "^5.4.0"
+  }
+}
