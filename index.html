@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survivors - 生存游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 960px;
+            height: 640px;
+            border: 4px solid #16213e;
+            border-radius: 8px;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: #0f3460;
+        }
+
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            color: white;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .hud-left, .hud-right {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 8px 15px;
+            border-radius: 5px;
+            border: 2px solid #e94560;
+            min-width: 150px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 3px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .health-bar-container, .exp-bar-container {
+            width: 200px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            border: 2px solid #555;
+            overflow: hidden;
+        }
+
+        .health-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            transition: width 0.3s ease;
+        }
+
+        .exp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #45b7d1);
+            transition: width 0.3s ease;
+        }
+
+        .level-text {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #4ecdc4;
+        }
+
+        #upgradePanel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #upgradePanel h2 {
+            color: #4ecdc4;
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(78, 205, 196, 0.5);
+        }
+
+        #upgradePanel p {
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .upgrade-cards {
+            display: flex;
+            gap: 25px;
+        }
+
+        .upgrade-card {
+            width: 200px;
+            height: 280px;
+            background: linear-gradient(135deg, #16213e, #1a1a2e);
+            border: 3px solid #533483;
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            color: white;
+        }
+
+        .upgrade-card:hover {
+            border-color: #e94560;
+            transform: translateY(-10px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .upgrade-card .icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upgrade-card .name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #4ecdc4;
+        }
+
+        .upgrade-card .desc {
+            font-size: 14px;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        #gameOverPanel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #gameOverPanel h1 {
+            color: #e94560;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px rgba(233, 69, 96, 0.5);
+        }
+
+        .game-stats {
+            background: rgba(22, 33, 62, 0.8);
+            padding: 30px 50px;
+            border-radius: 10px;
+            border: 2px solid #533483;
+            margin-bottom: 30px;
+        }
+
+        .game-stat {
+            display: flex;
+            justify-content: space-between;
+            gap: 50px;
+            margin: 10px 0;
+            font-size: 20px;
+            color: white;
+        }
+
+        .game-stat .label {
+            color: #aaa;
+        }
+
+        .game-stat .value {
+            font-weight: bold;
+            color: #4ecdc4;
+        }
+
+        #restartBtn {
+            padding: 15px 50px;
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #restartBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.5);
+        }
+
+        #startPanel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #startPanel h1 {
+            color: #4ecdc4;
+            font-size: 56px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 30px rgba(78, 205, 196, 0.5);
+        }
+
+        #startPanel .subtitle {
+            color: #aaa;
+            font-size: 18px;
+            margin-bottom: 40px;
+        }
+
+        #startPanel .controls {
+            background: rgba(22, 33, 62, 0.8);
+            padding: 25px 40px;
+            border-radius: 10px;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        #startPanel .controls h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+        }
+
+        #startPanel .controls p {
+            color: #ccc;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+
+        #startBtn {
+            padding: 18px 60px;
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #4ecdc4, #45b7d1);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        #startBtn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(78, 205, 196, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="960" height="640"></canvas>
+        
+        <div id="hud">
+            <div class="hud-top">
+                <div class="hud-left">
+                    <div class="stat-box">
+                        <div class="stat-label">⏱️ 生存时间</div>
+                        <div class="stat-value" id="timeText">00:00</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">💀 击杀数</div>
+                        <div class="stat-value" id="killsText">0</div>
+                    </div>
+                </div>
+                <div class="hud-right">
+                    <div class="health-bar-container">
+                        <div class="health-bar" id="healthBar" style="width: 100%"></div>
+                    </div>
+                    <div class="stat-label" style="text-align: right;">❤️ 生命值</div>
+                    
+                    <div class="exp-bar-container">
+                        <div class="exp-bar" id="expBar" style="width: 0%"></div>
+                    </div>
+                    <div class="level-text" id="levelText">等级 1</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="startPanel">
+            <h1>⚔️ SURVIVORS ⚔️</h1>
+            <p class="subtitle">类吸血鬼幸存者生存游戏</p>
+            <div class="controls">
+                <h3>操作说明</h3>
+                <p>🎮 WASD / 方向键 - 移动角色</p>
+                <p>🔫 武器自动攻击，无需手动操作</p>
+                <p>⚡ 击败敌人获取经验，升级选择强化</p>
+                <p>🏆 尽可能长时间生存下去！</p>
+            </div>
+            <button id="startBtn">开始游戏</button>
+        </div>
+
+        <div id="upgradePanel">
+            <h2>⬆️ 升级！</h2>
+            <p>选择一项强化</p>
+            <div class="upgrade-cards" id="upgradeCards">
+            </div>
+        </div>
+
+        <div id="gameOverPanel">
+            <h1>💀 游戏结束</h1>
+            <div class="game-stats">
+                <div class="game-stat">
+                    <span class="label">生存时间</span>
+                    <span class="value" id="finalTime">00:00</span>
+                </div>
+                <div class="game-stat">
+                    <span class="label">击杀数量</span>
+                    <span class="value" id="finalKills">0</span>
+                </div>
+                <div class="game-stat">
+                    <span class="label">达到等级</span>
+                    <span class="value" id="finalLevel">1</span>
+                </div>
+            </div>
+            <button id="restartBtn">重新开始</button>
+        </div>
+    </div>
+
+    <script src="dist/game.js"></script>
+</body>
+</html>
